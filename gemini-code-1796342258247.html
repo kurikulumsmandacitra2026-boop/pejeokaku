@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistem Presensi & Nilai PJOK SMA</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- SheetJS untuk Baca/Tulis Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  
+  <style>
+    :root {
+      --blue-primary: #0d6efd;
+      --blue-dark: #0a58ca;
+      --blue-soft: #e7f1ff;
+    }
+
+    body {
+      background: linear-gradient(135deg, #eef5ff 0%, #dbeafe 100%);
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .login-card {
+      max-width: 430px;
+      margin: 60px auto;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(13, 110, 253, 0.14);
+      border: 1px solid rgba(13, 110, 253, 0.12);
+    }
+
+    .bg-sport-blue {
+      background: linear-gradient(135deg, #0d6efd 0%, #0284c7 100%);
+    }
+
+    .navbar-brand { font-weight: 700; letter-spacing: 0.5px; }
+    .nav-pills .nav-link.active {
+      background: linear-gradient(135deg, #0d6efd 0%, #0284c7 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
+    }
+    .nav-pills .nav-link { color: #1e3a8a; font-weight: 500; border-radius: 8px; }
+    .nav-pills .nav-link:hover { background-color: var(--blue-soft); }
+
+    .card {
+      border: 1px solid rgba(13, 110, 253, 0.1);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(13, 110, 253, 0.06);
+    }
+
+    /* Animasi Olahraga */
+    @keyframes ballBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.06); }
+    }
+
+    @keyframes runnerTrack {
+      0% { transform: translateX(-18px); opacity: 0.65; }
+      50% { transform: translateX(0px); opacity: 1; }
+      100% { transform: translateX(18px); opacity: 0.65; }
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(13, 110, 253, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(13, 110, 253, 0); }
+    }
+
+    .sport-bounce {
+      display: inline-block;
+      animation: ballBounce 1.6s ease-in-out infinite;
+    }
+
+    .sport-runner {
+      display: inline-block;
+      animation: runnerTrack 2.2s ease-in-out infinite;
+    }
+
+    .sport-pulse {
+      animation: pulseRing 2s infinite;
+    }
+
+    .sport-banner {
+      background: linear-gradient(90deg, #0d6efd 0%, #1d4ed8 55%, #0284c7 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 14px 20px;
+      box-shadow: 0 6px 18px rgba(13, 110, 253, 0.2);
+    }
+
+    .music-widget {
+      background: #f0f7ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 10px; }
+      .no-print { display: none !important; }
+      table { width: 100% !important; border-collapse: collapse !important; font-size: 12px; }
+      th, td { border: 1px solid #000 !important; padding: 5px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HALAMAN LOGIN -->
+  <div id="loginSection" class="container">
+    <div class="card login-card p-4 bg-white">
+      <div class="text-center mb-4">
+        <div class="bg-sport-blue text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-2 sport-pulse" style="width: 66px; height: 66px;">
+          <i class="bi bi-trophy-fill fs-2 sport-bounce"></i>
+        </div>
+        <h4 class="fw-bold mb-0 text-primary">PORTAL PJOK SMA</h4>
+        <small class="text-muted">Sistem Presensi & Penilaian Pembelajaran</small>
+        <div class="mt-2 py-1 px-3 rounded-pill bg-light border d-inline-block small text-primary fw-semibold">
+          <span class="sport-runner"><i class="bi bi-person-walking me-1"></i></span> Semangat Bugar & Berprestasi
+        </div>
+      </div>
+      
+      <div id="loginAlert" class="alert alert-danger d-none py-2 small"></div>
+      
+      <form onsubmit="handleLogin(event)">
+        <div class="mb-3">
+          <label class="form-label fw-semibold text-primary">NIP atau Nama Lengkap</label>
+          <input type="text" id="usernameInput" class="form-control border-primary-subtle" placeholder="Contoh: 19850101... atau Budi Santoso" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold text-primary">Password</label>
+          <input type="password" id="passwordInput" class="form-control border-primary-subtle" placeholder="Masukkan password" required>
+        </div>
+        <button type="submit" id="btnLogin" class="btn btn-primary bg-sport-blue border-0 w-100 fw-bold py-2">
+          <i class="bi bi-box-arrow-in-right me-1"></i> MASUK SISTEM
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- HALAMAN UTAMA (DASHBOARD) -->
+  <div id="mainSection" class="d-none">
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-sport-blue shadow-sm no-print">
+      <div class="container">
+        <a class="navbar-brand" href="#">
+          <span class="sport-bounce me-2"><i class="bi bi-dribbble"></i></span>PJOK SMA
+        </a>
+        <div class="d-flex align-items-center text-white">
+          <span class="me-3 small"><i class="bi bi-person-circle me-1"></i> <span id="guruNameDisplay">Guru</span></span>
+          <button class="btn btn-outline-light btn-sm" onclick="logout()">Keluar</button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container my-4">
+      <!-- Banner Animasi Olahraga -->
+      <div class="sport-banner mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3 no-print">
+        <div class="d-flex align-items-center gap-3">
+          <div class="fs-2 sport-runner">
+            <i class="bi bi-person-arms-up"></i>
+          </div>
+          <div>
+            <div class="fw-bold">Zona Pembelajaran & Evaluasi PJOK SMA</div>
+            <div class="small opacity-90">Arsip otomatis ke Drive: <strong>dwi.andika17@gmail.com</strong></div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-3 fs-4">
+          <span class="sport-bounce" title="Bola"><i class="bi bi-dribbble"></i></span>
+          <span class="sport-bounce" style="animation-delay: 0.3s;" title="Medali"><i class="bi bi-award-fill"></i></span>
+          <span class="sport-bounce" style="animation-delay: 0.6s;" title="Kebugaran"><i class="bi bi-heart-pulse-fill"></i></span>
+        </div>
+      </div>
+
+      <!-- Widget Lagu Masuk Dashboard: Kotak - Tendangan dari Langit -->
+      <div id="dashboardMusicWidget" class="music-widget mb-4 no-print">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary p-2 rounded-circle sport-bounce">
+              <i class="bi bi-music-note-beamed"></i>
+            </span>
+            <div>
+              <div class="fw-bold text-primary small">Now Playing — Kotak - Tendangan dari Langit</div>
+              <div class="text-muted" style="font-size: 12px;">Diputar otomatis saat memasuki dashboard</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-primary" onclick="toggleMusicPlayer()">
+              <i class="bi bi-play-pause-fill me-1"></i> Putar / Jeda
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="closeMusicWidget()">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+        </div>
+        <div id="musicPlayerContainer" class="mt-3">
+          <iframe id="kotakYoutubeFrame"
+                  width="100%"
+                  height="90"
+                  style="border-radius: 10px; border: 0;"
+                  src="https://www.youtube.com/embed/uMN6U_zrZzY?autoplay=1&rel=0"
+                  title="Kotak – Tendangan dari Langit"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen></iframe>
+        </div>
+      </div>
+
+      <!-- Menu Navigasi Tab -->
+      <ul class="nav nav-pills mb-4 bg-white p-2 rounded-3 shadow-sm no-print flex-wrap gap-1" id="pills-tab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-presensi" type="button">
+            <i class="bi bi-calendar-check me-1"></i> Input Presensi
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-nilai" type="button">
+            <i class="bi bi-journal-plus me-1"></i> Input Nilai Materi
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-import-materi" type="button">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i> Impor Nilai Materi
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-rekap" type="button">
+            <i class="bi bi-printer me-1"></i> Rekap & Cetak Laporan
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-import" type="button">
+            <i class="bi bi-file-earmark-excel me-1"></i> Import Siswa
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-kelola-data" type="button">
+            <i class="bi bi-trash3 me-1"></i> Hapus Kelas / Siswa
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="pills-tabContent">
+        
+        <!-- TAB 1: INPUT PRESENSI -->
+        <div class="tab-pane fade show active" id="tab-presensi">
+          <div class="card p-4 bg-white">
+            <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-calendar-check me-2"></i>Input Presensi Harian</h5>
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Pilih Kelas</label>
+                <select id="presensiKelas" class="form-select" onchange="renderTabelPresensi()">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Tanggal Pertemuan</label>
+                <input type="date" id="presensiTanggal" class="form-control">
+              </div>
+              <div class="col-md-4 d-flex align-items-end">
+                <button class="btn btn-outline-primary w-100" onclick="setSemuaHadir()">
+                  <i class="bi bi-check-all me-1"></i> Tandai Semua Hadir
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead class="table-primary">
+                  <tr>
+                    <th width="5%">No</th>
+                    <th width="15%">NIS</th>
+                    <th>Nama Siswa</th>
+                    <th width="35%">Status Kehadiran</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyPresensi">
+                  <tr><td colspan="4" class="text-center text-muted py-4">Silakan pilih kelas terlebih dahulu.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="text-end mt-3">
+              <button class="btn btn-primary bg-sport-blue border-0 px-4 fw-bold" id="btnSimpanPresensi" onclick="submitPresensi()">
+                <i class="bi bi-save me-1"></i> Simpan Presensi
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: INPUT NILAI MATERI & HAPUS NILAI -->
+        <div class="tab-pane fade" id="tab-nilai">
+          <div class="card p-4 bg-white mb-4">
+            <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-journal-plus me-2"></i>Input Nilai Pembelajaran per Materi</h5>
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Pilih Kelas</label>
+                <select id="nilaiKelas" class="form-select" onchange="renderTabelNilai()">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Nama Materi / KD</label>
+                <input type="text" id="nilaiMateri" class="form-control" placeholder="Misal: Bola Basket / Lari 100m">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Tanggal Penilaian</label>
+                <input type="date" id="nilaiTanggal" class="form-control">
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead class="table-primary">
+                  <tr>
+                    <th width="5%">No</th>
+                    <th width="15%">NIS</th>
+                    <th>Nama Siswa</th>
+                    <th width="20%">Nilai (0 - 100)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyNilai">
+                  <tr><td colspan="4" class="text-center text-muted py-4">Silakan pilih kelas terlebih dahulu.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="text-end mt-3">
+              <button class="btn btn-primary bg-sport-blue border-0 px-4 fw-bold" id="btnSimpanNilai" onclick="submitNilai()">
+                <i class="bi bi-save me-1"></i> Simpan Nilai Materi
+              </button>
+            </div>
+          </div>
+
+          <!-- MENU HAPUS NILAI DI BAGIAN INPUT NILAI -->
+          <div class="card p-4 bg-white border border-danger-subtle">
+            <h6 class="fw-bold mb-3 text-danger"><i class="bi bi-journal-x me-2"></i>Hapus Data Nilai Materi</h6>
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label fw-semibold small">Pilih Kelas</label>
+                <select id="hapusNilaiKelas" class="form-select form-select-sm">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-semibold small">Nama Materi (Kosongkan = Semua Materi)</label>
+                <input type="text" id="hapusNilaiMateri" class="form-control form-control-sm" placeholder="Contoh: Bola Basket">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-semibold small">Tanggal (Opsional)</label>
+                <input type="date" id="hapusNilaiTanggal" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-3">
+                <button class="btn btn-outline-danger btn-sm w-100 fw-bold" id="btnHapusNilaiInput" onclick="handleHapusNilaiDariInput()">
+                  <i class="bi bi-trash3 me-1"></i> Hapus Nilai
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: IMPOR NILAI MATERI DARI FILE -->
+        <div class="tab-pane fade" id="tab-import-materi">
+          <div class="card p-4 bg-white">
+            <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Input Nilai Materi Menggunakan Impor File</h5>
+            <div class="alert alert-primary small">
+              <strong>Format Kolom File (.xlsx / .xls / .csv):</strong><br>
+              Gunakan kolom <code>Kelas</code>, <code>NIS</code>, <code>Nama</code>, <code>Nilai</code>, dan opsional <code>Materi</code>. File yang diunggah otomatis diarsipkan ke Google Drive (<code>dwi.andika17@gmail.com</code>).<br>
+              <button class="btn btn-sm btn-outline-primary mt-2" onclick="downloadTemplateNilaiMateri()">
+                <i class="bi bi-download me-1"></i> Download Template Nilai Materi
+              </button>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Kelas Default (Jika tidak ada di file)</label>
+                <select id="importMateriKelas" class="form-select">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Nama Materi Default</label>
+                <input type="text" id="importMateriNama" class="form-control" placeholder="Misal: Senam Lantai">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Tanggal Penilaian</label>
+                <input type="date" id="importMateriTanggal" class="form-control">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Pilih File Nilai Materi (.xlsx, .xls, .csv)</label>
+              <input type="file" id="fileNilaiMateri" class="form-control" accept=".xlsx, .xls, .csv" onchange="previewNilaiMateri(event)">
+            </div>
+
+            <div id="previewNilaiMateriArea" class="d-none">
+              <h6 class="fw-bold mt-4 text-primary">Preview Nilai Materi (<span id="jumlahBarisNilaiMateri">0</span> Data):</h6>
+              <div class="table-responsive" style="max-height: 300px;">
+                <table class="table table-sm table-bordered">
+                  <thead class="table-primary">
+                    <tr><th>Kelas</th><th>Materi</th><th>NIS</th><th>Nama Siswa</th><th>Nilai</th></tr>
+                  </thead>
+                  <tbody id="tbodyPreviewNilaiMateri"></tbody>
+                </table>
+              </div>
+              <button class="btn btn-primary bg-sport-blue border-0 mt-3 fw-bold" id="btnUploadNilaiMateri" onclick="uploadNilaiMateriToServer()">
+                <i class="bi bi-cloud-upload me-1"></i> Simpan & Arsipkan Nilai Materi
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: REKAP & CETAK -->
+        <div class="tab-pane fade" id="tab-rekap">
+          <div class="card p-4 bg-white">
+            <div class="row g-3 mb-4 no-print">
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Pilih Kelas</label>
+                <select id="rekapKelas" class="form-select">
+                  <option value="">-- Pilih Kelas --</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Jenis Laporan</label>
+                <select id="rekapJenis" class="form-select">
+                  <option value="nilai">Rekap Nilai & Rata-Rata Materi</option>
+                  <option value="presensi">Rekap Kehadiran Siswa</option>
+                </select>
+              </div>
+              <div class="col-md-6 d-flex align-items-end gap-2 flex-wrap">
+                <button class="btn btn-primary bg-sport-blue border-0 flex-grow-1" onclick="muatRekap()">
+                  <i class="bi bi-search me-1"></i> Tampilkan
+                </button>
+                <button class="btn btn-outline-primary" id="btnArsipCetak" onclick="arsipkanCetakKeDrive()">
+                  <i class="bi bi-cloud-arrow-up me-1"></i> Arsipkan ke Drive
+                </button>
+                <button class="btn btn-dark" onclick="cetakDanArsipkan()">
+                  <i class="bi bi-printer me-1"></i> Cetak & Arsipkan
+                </button>
+              </div>
+            </div>
+
+            <div id="archiveStatusAlert" class="alert alert-info small d-none no-print"></div>
+
+            <!-- MENU HAPUS DI BAGIAN REKAP NILAI & REKAP KEHADIRAN -->
+            <div id="rekapDeletePanel" class="border border-danger-subtle rounded p-3 mb-4 bg-light no-print d-none">
+              <div id="panelHapusRekapNilai" class="d-none">
+                <h6 class="fw-bold text-danger mb-2"><i class="bi bi-trash3 me-1"></i> Menu Hapus Data Rekap Nilai</h6>
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Pilih Materi</label>
+                    <select id="rekapHapusMateriSelect" class="form-select form-select-sm">
+                      <option value="">-- Semua Materi di Kelas Ini --</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Pilih Siswa (Opsional)</label>
+                    <select id="rekapHapusNilaiSiswaSelect" class="form-select form-select-sm">
+                      <option value="">-- Semua Siswa di Kelas Ini --</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <button class="btn btn-danger btn-sm w-100 fw-bold" onclick="handleHapusRekapNilai()">
+                      <i class="bi bi-trash3 me-1"></i> Hapus Nilai Terpilih
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="panelHapusRekapPresensi" class="d-none">
+                <h6 class="fw-bold text-danger mb-2"><i class="bi bi-trash3 me-1"></i> Menu Hapus Data Rekap Kehadiran</h6>
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Pilih Siswa (Opsional)</label>
+                    <select id="rekapHapusPresensiSiswaSelect" class="form-select form-select-sm">
+                      <option value="">-- Semua Siswa di Kelas Ini --</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Tanggal Pertemuan (Opsional)</label>
+                    <select id="rekapHapusPresensiTanggalSelect" class="form-select form-select-sm">
+                      <option value="">-- Semua Tanggal Pertemuan --</option>
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <button class="btn btn-danger btn-sm w-100 fw-bold" onclick="handleHapusRekapPresensi()">
+                      <i class="bi bi-trash3 me-1"></i> Hapus Kehadiran Terpilih
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- AREA CETAK -->
+            <div id="printArea">
+              <div id="printHeader" class="text-center mb-4 d-none">
+                <h5 class="fw-bold mb-0 text-uppercase text-primary" id="judulLaporan">LAPORAN REKAPITULASI PJOK</h5>
+                <p class="mb-0" id="subJudulLaporan">Kelas: -</p>
+                <hr class="border-primary">
+              </div>
+
+              <div id="rekapContent" class="table-responsive">
+                <p class="text-center text-muted py-4">Pilih kelas dan klik "Tampilkan" untuk melihat rekapitulasi.</p>
+              </div>
+
+              <div id="printFooter" class="row mt-5 d-none">
+                <div class="col-8"></div>
+                <div class="col-4 text-center">
+                  <p class="mb-5">Guru Mata Pelajaran PJOK,</p>
+                  <p class="fw-bold text-decoration-underline mb-0" id="ttdGuruNama">_________________________</p>
+                  <p class="small" id="ttdGuruNip">NIP. -</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TAB 5: IMPORT SISWA -->
+        <div class="tab-pane fade" id="tab-import">
+          <div class="card p-4 bg-white">
+            <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-file-earmark-excel me-2"></i>Import Data Siswa dari Excel</h5>
+            <div class="alert alert-primary small">
+              <strong>Format Kolom Excel (.xlsx / .xls / .csv):</strong><br>
+              Pastikan baris pertama (Header) memiliki kolom: <code>Kelas</code>, <code>NIS</code>, <code>Nama</code>, dan <code>JK</code> (L/P). Berkas impor otomatis diarsipkan ke Google Drive (<code>dwi.andika17@gmail.com</code>).<br>
+              <button class="btn btn-sm btn-outline-primary mt-2" onclick="downloadTemplateExcel()">
+                <i class="bi bi-download me-1"></i> Download Template Excel
+              </button>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Pilih File Excel</label>
+              <input type="file" id="excelFile" class="form-control" accept=".xlsx, .xls, .csv" onchange="previewExcel(event)">
+            </div>
+
+            <div id="previewExcelArea" class="d-none">
+              <h6 class="fw-bold mt-4 text-primary">Preview Data (<span id="jumlahBarisExcel">0</span> Siswa):</h6>
+              <div class="table-responsive" style="max-height: 300px;">
+                <table class="table table-sm table-bordered">
+                  <thead class="table-primary">
+                    <tr><th>Kelas</th><th>NIS</th><th>Nama Siswa</th><th>L/P</th></tr>
+                  </thead>
+                  <tbody id="tbodyPreviewExcel"></tbody>
+                </table>
+              </div>
+              <button class="btn btn-primary bg-sport-blue border-0 mt-3 fw-bold" id="btnUploadExcel" onclick="uploadExcelToServer()">
+                <i class="bi bi-cloud-upload me-1"></i> Simpan & Arsipkan Data Siswa
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: HAPUS KELAS ATAU SISWA -->
+        <div class="tab-pane fade" id="tab-kelola-data">
+          <div class="row g-4">
+            <!-- Hapus Satu Kelas -->
+            <div class="col-md-5">
+              <div class="card p-4 bg-white border border-danger-subtle">
+                <h5 class="fw-bold mb-3 text-danger"><i class="bi bi-folder-x me-2"></i>Hapus Kelas</h5>
+                <p class="small text-muted">Menghapus seluruh daftar siswa pada kelas yang dipilih dari database master siswa.</p>
+                
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">Pilih Kelas yang Akan Dihapus</label>
+                  <select id="hapusKelasSelect" class="form-select">
+                    <option value="">-- Pilih Kelas --</option>
+                  </select>
+                </div>
+
+                <div class="form-check mb-3">
+                  <input class="form-check-input" type="checkbox" id="hapusRiwayatKelasCheck">
+                  <label class="form-check-label small" for="hapusRiwayatKelasCheck">
+                    Hapus juga riwayat presensi & nilai kelas ini
+                  </label>
+                </div>
+
+                <button class="btn btn-danger w-100 fw-bold" id="btnHapusKelas" onclick="handleHapusKelas()">
+                  <i class="bi bi-trash3 me-1"></i> Hapus Kelas
+                </button>
+              </div>
+            </div>
+
+            <!-- Hapus Siswa Per Individu -->
+            <div class="col-md-7">
+              <div class="card p-4 bg-white">
+                <h5 class="fw-bold mb-3 text-danger"><i class="bi bi-person-x me-2"></i>Hapus Siswa</h5>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">Filter Berdasarkan Kelas</label>
+                  <select id="kelolaSiswaKelas" class="form-select" onchange="renderTabelHapusSiswa()">
+                    <option value="">-- Pilih Kelas --</option>
+                  </select>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle table-sm">
+                    <thead class="table-primary">
+                      <tr>
+                        <th width="8%">No</th>
+                        <th width="18%">NIS</th>
+                        <th>Nama Siswa</th>
+                        <th width="18%" class="text-center">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbodyHapusSiswa">
+                      <tr><td colspan="4" class="text-center text-muted py-3">Pilih kelas untuk menampilkan daftar siswa.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <script>
+    let allSiswa = [];
+    let currentGuru = { nip: "-", nama: "-" };
+    let parsedExcelData = [];
+    let activeExcelFile = null;
+    let parsedNilaiMateriData = [];
+    let activeNilaiFile = null;
+    let currentRekapKelas = "";
+    let musicPaused = false;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('presensiTanggal').value = today;
+      document.getElementById('nilaiTanggal').value = today;
+      document.getElementById('importMateriTanggal').value = today;
+    });
+
+    // --- KONTROL LAGU DASHBOARD ---
+    function activateDashboardMusic() {
+      const widget = document.getElementById('dashboardMusicWidget');
+      const frame = document.getElementById('kotakYoutubeFrame');
+      widget.classList.remove('d-none');
+      musicPaused = false;
+      frame.src = "https://www.youtube.com/embed/uMN6U_zrZzY?autoplay=1&rel=0";
+    }
+
+    function toggleMusicPlayer() {
+      const frame = document.getElementById('kotakYoutubeFrame');
+      if (!musicPaused) {
+        frame.src = "https://www.youtube.com/embed/uMN6U_zrZzY?autoplay=0&rel=0";
+        musicPaused = true;
+      } else {
+        frame.src = "https://www.youtube.com/embed/uMN6U_zrZzY?autoplay=1&rel=0";
+        musicPaused = false;
+      }
+    }
+
+    function closeMusicWidget() {
+      const frame = document.getElementById('kotakYoutubeFrame');
+      frame.src = "";
+      document.getElementById('dashboardMusicWidget').classList.add('d-none');
+    }
+
+    // --- ARSIP FILE KE GOOGLE DRIVE ---
+    function archiveRawFileToDrive(file, kategori, callback) {
+      if (!file) {
+        if (callback) callback(null);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const base64 = evt.target.result.split(',')[1];
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+        const safeName = `${stamp}_${file.name}`;
+        google.script.run.withSuccessHandler(res => {
+          if (callback) callback(res);
+        }).simpanArsipKeDrive(safeName, file.type || "application/octet-stream", base64, kategori);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function arsipkanCetakKeDrive(silentAfterPrint) {
+      const kelas = document.getElementById('rekapKelas').value || currentRekapKelas;
+      const jenis = document.getElementById('rekapJenis').value;
+      const printArea = document.getElementById('printArea');
+      if (!kelas || !printArea.innerHTML.trim()) {
+        if (!silentAfterPrint) alert("Tampilkan rekap terlebih dahulu sebelum mengarsipkan!");
+        return;
+      }
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      const fileName = `Rekap_${jenis}_${kelas}_${stamp}.html`;
+      const htmlDoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${fileName}</title><style>table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:6px}</style></head><body>${printArea.innerHTML}</body></html>`;
+
+      const alertBox = document.getElementById('archiveStatusAlert');
+      google.script.run.withSuccessHandler(res => {
+        if (res && res.success) {
+          alertBox.className = "alert alert-primary small no-print";
+          alertBox.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Berkas cetak diarsipkan ke Drive (<strong>${res.sharedWith}</strong>): <a href="${res.fileUrl}" target="_blank">${res.fileName}</a>`;
+          alertBox.classList.remove('d-none');
+        } else if (!silentAfterPrint) {
+          alert(res ? res.message : "Gagal mengarsipkan berkas.");
+        }
+      }).simpanArsipKeDrive(fileName, "text/html", htmlDoc, "Berkas_Cetak");
+    }
+
+    function cetakDanArsipkan() {
+      arsipkanCetakKeDrive(true);
+      window.print();
+    }
+
+    // --- 1. LOGIN & LOGOUT ---
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('usernameInput').value;
+      const pass = document.getElementById('passwordInput').value;
+      const btn = document.getElementById('btnLogin');
+      const alertBox = document.getElementById('loginAlert');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Memverifikasi...';
+      alertBox.classList.add('d-none');
+
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> MASUK SISTEM';
+        
+        if (res.success) {
+          currentGuru = res.guru;
+          document.getElementById('guruNameDisplay').innerText = currentGuru.nama;
+          document.getElementById('ttdGuruNama').innerText = currentGuru.nama;
+          document.getElementById('ttdGuruNip').innerText = "NIP. " + currentGuru.nip;
+          
+          document.getElementById('loginSection').classList.add('d-none');
+          document.getElementById('mainSection').classList.remove('d-none');
+          activateDashboardMusic();
+          loadInitialData();
+        } else {
+          alertBox.innerText = res.message;
+          alertBox.classList.remove('d-none');
+        }
+      }).verifyLogin(user, pass);
+    }
+
+    function logout() {
+      closeMusicWidget();
+      document.getElementById('mainSection').classList.add('d-none');
+      document.getElementById('loginSection').classList.remove('d-none');
+      document.getElementById('passwordInput').value = '';
+    }
+
+    // --- 2. LOAD DATA SISWA & KELAS ---
+    function loadInitialData() {
+      google.script.run.withSuccessHandler(data => {
+        allSiswa = data;
+        populateKelasDropdowns();
+        renderTabelPresensi();
+        renderTabelNilai();
+        renderTabelHapusSiswa();
+      }).getSiswaData();
+    }
+
+    function populateKelasDropdowns() {
+      const kelasSet = [...new Set(allSiswa.map(s => s.kelas))].sort();
+      const ids = ['presensiKelas', 'nilaiKelas', 'hapusNilaiKelas', 'importMateriKelas', 'rekapKelas', 'hapusKelasSelect', 'kelolaSiswaKelas'];
+      
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        const currentVal = el.value;
+        el.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+        kelasSet.forEach(k => {
+          el.innerHTML += `<option value="${k}">${k}</option>`;
+        });
+        if (kelasSet.includes(currentVal)) {
+          el.value = currentVal;
+        }
+      });
+    }
+
+    // --- 3. PRESENSI ---
+    function renderTabelPresensi() {
+      const kelas = document.getElementById('presensiKelas').value;
+      const tbody = document.getElementById('tbodyPresensi');
+      if (!kelas) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Silakan pilih kelas terlebih dahulu.</td></tr>';
+        return;
+      }
+
+      const siswaKelas = allSiswa.filter(s => s.kelas === kelas);
+      if (siswaKelas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Tidak ada siswa di kelas ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = siswaKelas.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${s.nis}</td>
+          <td class="fw-semibold">${s.nama}</td>
+          <td>
+            <div class="btn-group btn-group-sm w-100" role="group">
+              <input type="radio" class="btn-check status-radio" name="status_${idx}" id="h_${idx}" value="Hadir" data-nis="${s.nis}" data-nama="${s.nama}" checked>
+              <label class="btn btn-outline-primary" for="h_${idx}">Hadir</label>
+
+              <input type="radio" class="btn-check status-radio" name="status_${idx}" id="s_${idx}" value="Sakit" data-nis="${s.nis}" data-nama="${s.nama}">
+              <label class="btn btn-outline-warning" for="s_${idx}">Sakit</label>
+
+              <input type="radio" class="btn-check status-radio" name="status_${idx}" id="i_${idx}" value="Izin" data-nis="${s.nis}" data-nama="${s.nama}">
+              <label class="btn btn-outline-info" for="i_${idx}">Izin</label>
+
+              <input type="radio" class="btn-check status-radio" name="status_${idx}" id="a_${idx}" value="Alpa" data-nis="${s.nis}" data-nama="${s.nama}">
+              <label class="btn btn-outline-danger" for="a_${idx}">Alpa</label>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function setSemuaHadir() {
+      document.querySelectorAll('input[value="Hadir"]').forEach(r => r.checked = true);
+    }
+
+    function submitPresensi() {
+      const kelas = document.getElementById('presensiKelas').value;
+      const tanggal = document.getElementById('presensiTanggal').value;
+      if (!kelas || !tanggal) return alert("Pilih kelas dan tanggal terlebih dahulu!");
+
+      const checkedRadios = document.querySelectorAll('.status-radio:checked');
+      if (checkedRadios.length === 0) return alert("Tidak ada data siswa untuk disimpan.");
+
+      const records = Array.from(checkedRadios).map(r => ({
+        nis: r.dataset.nis,
+        nama: r.dataset.nama,
+        status: r.value
+      }));
+
+      const btn = document.getElementById('btnSimpanPresensi');
+      btn.disabled = true;
+      btn.innerText = "Menyimpan...";
+
+      google.script.run.withSuccessHandler(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Presensi';
+        alert("Presensi kelas " + kelas + " berhasil disimpan!");
+      }).simpanPresensi(tanggal, kelas, records);
+    }
+
+    // --- 4. INPUT NILAI & HAPUS NILAI ---
+    function renderTabelNilai() {
+      const kelas = document.getElementById('nilaiKelas').value;
+      const tbody = document.getElementById('tbodyNilai');
+      if (!kelas) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Silakan pilih kelas terlebih dahulu.</td></tr>';
+        return;
+      }
+
+      const siswaKelas = allSiswa.filter(s => s.kelas === kelas);
+      if (siswaKelas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Tidak ada siswa di kelas ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = siswaKelas.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${s.nis}</td>
+          <td class="fw-semibold">${s.nama}</td>
+          <td>
+            <input type="number" min="0" max="100" class="form-control form-control-sm input-nilai-siswa" 
+                   data-nis="${s.nis}" data-nama="${s.nama}" placeholder="0 - 100">
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function submitNilai() {
+      const kelas = document.getElementById('nilaiKelas').value;
+      const materi = document.getElementById('nilaiMateri').value;
+      const tanggal = document.getElementById('nilaiTanggal').value;
+
+      if (!kelas || !materi.trim() || !tanggal) {
+        return alert("Lengkapi Kelas, Nama Materi, dan Tanggal!");
+      }
+
+      const inputs = document.querySelectorAll('.input-nilai-siswa');
+      const records = [];
+      inputs.forEach(inp => {
+        if (inp.value !== "") {
+          records.push({
+            nis: inp.dataset.nis,
+            nama: inp.dataset.nama,
+            nilai: inp.value
+          });
+        }
+      });
+
+      if (records.length === 0) return alert("Isi minimal satu nilai siswa!");
+
+      const btn = document.getElementById('btnSimpanNilai');
+      btn.disabled = true;
+      btn.innerText = "Menyimpan...";
+
+      google.script.run.withSuccessHandler(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-save me-1"></i> Simpan Nilai Materi';
+        alert("Nilai materi '" + materi + "' berhasil disimpan!");
+        document.getElementById('nilaiMateri').value = "";
+        inputs.forEach(i => i.value = "");
+      }).simpanNilai(tanggal, kelas, materi, records);
+    }
+
+    function handleHapusNilaiDariInput() {
+      const kelas = document.getElementById('hapusNilaiKelas').value;
+      const materi = document.getElementById('hapusNilaiMateri').value.trim();
+      const tanggal = document.getElementById('hapusNilaiTanggal').value;
+
+      if (!kelas && !materi && !tanggal) {
+        return alert("Pilih minimal Kelas atau isi Nama Materi / Tanggal yang akan dihapus!");
+      }
+
+      const ringkasan = [
+        kelas ? `Kelas: ${kelas}` : "",
+        materi ? `Materi: ${materi}` : "",
+        tanggal ? `Tanggal: ${tanggal}` : ""
+      ].filter(Boolean).join(" | ");
+
+      if (!confirm(`Yakin ingin menghapus data nilai (${ringkasan})?`)) return;
+
+      const btn = document.getElementById('btnHapusNilaiInput');
+      btn.disabled = true;
+      btn.innerText = "Menghapus...";
+
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-trash3 me-1"></i> Hapus Nilai';
+        alert(`Berhasil menghapus ${res.count} baris data nilai.`);
+        if (currentRekapKelas && document.getElementById('rekapJenis').value === 'nilai') {
+          muatRekap();
+        }
+      }).hapusNilaiData(kelas, materi, tanggal, "");
+    }
+
+    // --- 5. IMPOR NILAI MATERI DARI FILE ---
+    function downloadTemplateNilaiMateri() {
+      const ws = XLSX.utils.json_to_sheet([
+        { Kelas: "X-IPA-1", Materi: "Bola Basket", NIS: "1001", Nama: "Ahmad Fauzi", Nilai: 88 },
+        { Kelas: "X-IPA-1", Materi: "Bola Basket", NIS: "1002", Nama: "Siti Aminah", Nilai: 92 }
+      ]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "TemplateNilaiMateri");
+      XLSX.writeFile(wb, "Template_Nilai_Materi_PJOK.xlsx");
+    }
+
+    function previewNilaiMateri(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      activeNilaiFile = file;
+
+      const kelasDefault = document.getElementById('importMateriKelas').value;
+      const materiDefault = document.getElementById('importMateriNama').value.trim();
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+        parsedNilaiMateriData = jsonData.map(row => ({
+          kelas: String(row.Kelas || row.kelas || row.KELAS || kelasDefault || "").trim().toUpperCase(),
+          materi: String(row.Materi || row.materi || row.MATERI || materiDefault || "").trim(),
+          nis: String(row.NIS || row.nis || "-").trim(),
+          nama: String(row.Nama || row.nama || row['Nama Siswa'] || row.NAMA || "").trim(),
+          nilai: row.Nilai !== undefined ? row.Nilai : (row.nilai !== undefined ? row.nilai : row.NILAI)
+        })).filter(r => r.kelas && r.materi && r.nama && r.nilai !== undefined && r.nilai !== "" && !isNaN(Number(r.nilai)));
+
+        document.getElementById('jumlahBarisNilaiMateri').innerText = parsedNilaiMateriData.length;
+        document.getElementById('tbodyPreviewNilaiMateri').innerHTML = parsedNilaiMateriData.map(r => `
+          <tr>
+            <td>${r.kelas}</td>
+            <td>${r.materi}</td>
+            <td>${r.nis}</td>
+            <td>${r.nama}</td>
+            <td class="fw-bold">${r.nilai}</td>
+          </tr>
+        `).join('');
+        document.getElementById('previewNilaiMateriArea').classList.remove('d-none');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function uploadNilaiMateriToServer() {
+      if (parsedNilaiMateriData.length === 0) return alert("Data nilai materi kosong atau tidak valid!");
+      const tanggal = document.getElementById('importMateriTanggal').value;
+      const kelasDefault = document.getElementById('importMateriKelas').value;
+      const materiDefault = document.getElementById('importMateriNama').value.trim();
+
+      if (!tanggal) return alert("Pilih tanggal penilaian terlebih dahulu!");
+
+      const btn = document.getElementById('btnUploadNilaiMateri');
+      btn.disabled = true;
+      btn.innerText = "Mengunggah & Mengarsipkan...";
+
+      google.script.run.withSuccessHandler(res => {
+        archiveRawFileToDrive(activeNilaiFile, "Berkas_Import_Nilai", () => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-cloud-upload me-1"></i> Simpan & Arsipkan Nilai Materi';
+          if (res.success) {
+            alert(`Berhasil mengimpor ${res.count} data nilai materi & mengarsipkan berkas ke Drive!`);
+            document.getElementById('fileNilaiMateri').value = "";
+            document.getElementById('previewNilaiMateriArea').classList.add('d-none');
+            parsedNilaiMateriData = [];
+            activeNilaiFile = null;
+          } else {
+            alert(res.message || "Gagal mengimpor nilai materi.");
+          }
+        });
+      }).importNilaiMateri(tanggal, kelasDefault, materiDefault, parsedNilaiMateriData);
+    }
+
+    // --- 6. REKAP, HAPUS REKAP & CETAK ---
+    function muatRekap() {
+      const kelas = document.getElementById('rekapKelas').value;
+      const jenis = document.getElementById('rekapJenis').value;
+      if (!kelas) return alert("Pilih kelas terlebih dahulu!");
+
+      currentRekapKelas = kelas;
+      const container = document.getElementById('rekapContent');
+      container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div><p class="mt-2">Memuat rekap data...</p></div>';
+
+      google.script.run.withSuccessHandler(data => {
+        document.getElementById('printHeader').classList.remove('d-none');
+        document.getElementById('printFooter').classList.remove('d-none');
+        document.getElementById('subJudulLaporan').innerText = `Kelas: ${kelas} | Tahun Ajaran: ${new Date().getFullYear()}`;
+
+        populateRekapDeleteControls(data, jenis);
+
+        if (jenis === 'nilai') {
+          document.getElementById('judulLaporan').innerText = "REKAPITULASI NILAI & RATA-RATA MATERI PJOK";
+          renderRekapNilai(data);
+        } else {
+          document.getElementById('judulLaporan').innerText = "REKAPITULASI KEHADIRAN SISWA (PJOK)";
+          renderRekapPresensi(data);
+        }
+      }).getRekapData(kelas);
+    }
+
+    function populateRekapDeleteControls(data, jenis) {
+      const panel = document.getElementById('rekapDeletePanel');
+      const panelNilai = document.getElementById('panelHapusRekapNilai');
+      const panelPresensi = document.getElementById('panelHapusRekapPresensi');
+
+      panel.classList.remove('d-none');
+
+      if (jenis === 'nilai') {
+        panelNilai.classList.remove('d-none');
+        panelPresensi.classList.add('d-none');
+
+        const selMateri = document.getElementById('rekapHapusMateriSelect');
+        selMateri.innerHTML = '<option value="">-- Semua Materi di Kelas Ini --</option>' +
+          (data.materiList || []).map(m => `<option value="${escapeAttr(m)}">${m}</option>`).join('');
+
+        const namaSet = [...new Set([
+          ...(data.siswa || []).map(s => s.nama),
+          ...(data.nilai || []).map(n => n.nama)
+        ])].filter(Boolean);
+
+        const selSiswa = document.getElementById('rekapHapusNilaiSiswaSelect');
+        selSiswa.innerHTML = '<option value="">-- Semua Siswa di Kelas Ini --</option>' +
+          namaSet.map(n => `<option value="${escapeAttr(n)}">${n}</option>`).join('');
+      } else {
+        panelNilai.classList.add('d-none');
+        panelPresensi.classList.remove('d-none');
+
+        const namaSet = [...new Set([
+          ...(data.siswa || []).map(s => s.nama),
+          ...(data.presensi || []).map(p => p.nama)
+        ])].filter(Boolean);
+
+        const selSiswa = document.getElementById('rekapHapusPresensiSiswaSelect');
+        selSiswa.innerHTML = '<option value="">-- Semua Siswa di Kelas Ini --</option>' +
+          namaSet.map(n => `<option value="${escapeAttr(n)}">${n}</option>`).join('');
+
+        const tanggalSet = [...new Set((data.presensi || []).map(p => p.tanggal))].filter(Boolean).sort();
+        const selTgl = document.getElementById('rekapHapusPresensiTanggalSelect');
+        selTgl.innerHTML = '<option value="">-- Semua Tanggal Pertemuan --</option>' +
+          tanggalSet.map(t => `<option value="${escapeAttr(t)}">${t}</option>`).join('');
+      }
+    }
+
+    function handleHapusRekapNilai() {
+      if (!currentRekapKelas) return alert("Tampilkan rekap kelas terlebih dahulu!");
+      const materi = document.getElementById('rekapHapusMateriSelect').value;
+      const namaSiswa = document.getElementById('rekapHapusNilaiSiswaSelect').value;
+
+      const info = [
+        `Kelas: ${currentRekapKelas}`,
+        materi ? `Materi: ${materi}` : "Semua Materi",
+        namaSiswa ? `Siswa: ${namaSiswa}` : "Semua Siswa"
+      ].join(" | ");
+
+      if (!confirm(`Yakin ingin menghapus data nilai (${info})?`)) return;
+
+      google.script.run.withSuccessHandler(res => {
+        alert(`Berhasil menghapus ${res.count} data nilai.`);
+        muatRekap();
+      }).hapusNilaiData(currentRekapKelas, materi, "", namaSiswa);
+    }
+
+    function handleHapusRekapPresensi() {
+      if (!currentRekapKelas) return alert("Tampilkan rekap kelas terlebih dahulu!");
+      const namaSiswa = document.getElementById('rekapHapusPresensiSiswaSelect').value;
+      const tanggal = document.getElementById('rekapHapusPresensiTanggalSelect').value;
+
+      const info = [
+        `Kelas: ${currentRekapKelas}`,
+        namaSiswa ? `Siswa: ${namaSiswa}` : "Semua Siswa",
+        tanggal ? `Tanggal: ${tanggal}` : "Semua Tanggal"
+      ].join(" | ");
+
+      if (!confirm(`Yakin ingin menghapus data kehadiran (${info})?`)) return;
+
+      google.script.run.withSuccessHandler(res => {
+        alert(`Berhasil menghapus ${res.count} data kehadiran.`);
+        muatRekap();
+      }).hapusPresensiData(currentRekapKelas, namaSiswa, tanggal);
+    }
+
+    function renderRekapNilai(data) {
+      const { siswa, nilai, materiList } = data;
+      const container = document.getElementById('rekapContent');
+
+      if (siswa.length === 0) {
+        container.innerHTML = '<p class="text-center text-danger">Tidak ada data siswa di kelas ini.</p>';
+        return;
+      }
+
+      let thead = `
+        <thead class="table-primary text-center align-middle">
+          <tr>
+            <th rowspan="2" width="4%">No</th>
+            <th rowspan="2" width="12%">NIS</th>
+            <th rowspan="2" class="text-start">Nama Siswa</th>
+            <th colspan="${materiList.length || 1}">Nilai Per Materi</th>
+            <th rowspan="2" width="12%" class="bg-primary text-white">Rata-Rata</th>
+          </tr>
+          <tr>
+            ${materiList.length > 0 ? materiList.map(m => `<th>${m}</th>`).join('') : '<th>Belum Ada Materi</th>'}
+          </tr>
+        </thead>
+      `;
+
+      let tbody = '<tbody>';
+      siswa.forEach((s, idx) => {
+        let totalNilai = 0;
+        let jumlahMateriDiikuti = 0;
+        let kolomMateri = '';
+
+        if (materiList.length > 0) {
+          materiList.forEach(m => {
+            const match = nilai.filter(n => n.nama === s.nama && n.materi === m);
+            if (match.length > 0) {
+              const val = match[match.length - 1].nilai;
+              totalNilai += val;
+              jumlahMateriDiikuti++;
+              kolomMateri += `<td class="text-center">${val}</td>`;
+            } else {
+              kolomMateri += `<td class="text-center text-muted">-</td>`;
+            }
+          });
+        } else {
+          kolomMateri = '<td class="text-center">-</td>';
+        }
+
+        const rataRata = jumlahMateriDiikuti > 0 ? (totalNilai / jumlahMateriDiikuti).toFixed(1) : "0.0";
+
+        tbody += `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td class="text-center">${s.nis}</td>
+            <td>${s.nama}</td>
+            ${kolomMateri}
+            <td class="text-center fw-bold text-primary">${rataRata}</td>
+          </tr>
+        `;
+      });
+      tbody += '</tbody>';
+
+      container.innerHTML = `<table class="table table-bordered table-sm align-middle">${thead}${tbody}</table>`;
+    }
+
+    function renderRekapPresensi(data) {
+      const { siswa, presensi } = data;
+      const container = document.getElementById('rekapContent');
+
+      const tanggalUnik = [...new Set(presensi.map(p => p.tanggal))];
+      const totalPertemuan = tanggalUnik.length;
+
+      let html = `
+        <p class="small mb-2"><strong>Total Pertemuan Tercatat:</strong> ${totalPertemuan} Kali</p>
+        <table class="table table-bordered table-sm align-middle text-center">
+          <thead class="table-primary">
+            <tr>
+              <th width="5%">No</th>
+              <th width="15%">NIS</th>
+              <th class="text-start">Nama Siswa</th>
+              <th width="10%">Hadir (H)</th>
+              <th width="10%">Sakit (S)</th>
+              <th width="10%">Izin (I)</th>
+              <th width="10%">Alpa (A)</th>
+              <th width="15%">% Kehadiran</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      siswa.forEach((s, idx) => {
+        const pSiswa = presensi.filter(p => p.nama === s.nama);
+        const h = pSiswa.filter(p => p.status === 'Hadir').length;
+        const sk = pSiswa.filter(p => p.status === 'Sakit').length;
+        const iz = pSiswa.filter(p => p.status === 'Izin').length;
+        const al = pSiswa.filter(p => p.status === 'Alpa').length;
+        const total = h + sk + iz + al;
+        const persen = total > 0 ? Math.round((h / total) * 100) + "%" : "0%";
+
+        html += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${s.nis}</td>
+            <td class="text-start">${s.nama}</td>
+            <td>${h}</td>
+            <td>${sk}</td>
+            <td>${iz}</td>
+            <td>${al}</td>
+            <td class="fw-bold text-primary">${persen}</td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    // --- 7. IMPORT SISWA ---
+    function downloadTemplateExcel() {
+      const ws = XLSX.utils.json_to_sheet([
+        { Kelas: "X-IPA-1", NIS: "1001", Nama: "Ahmad Fauzi", JK: "L" },
+        { Kelas: "X-IPA-1", NIS: "1002", Nama: "Siti Aminah", JK: "P" }
+      ]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "TemplateSiswa");
+      XLSX.writeFile(wb, "Template_Siswa_PJOK.xlsx");
+    }
+
+    function previewExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      activeExcelFile = file;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+        parsedExcelData = jsonData.map(row => ({
+          kelas: row.Kelas || row.kelas || row.KELAS || "",
+          nis: row.NIS || row.nis || "-",
+          nama: row.Nama || row.nama || row['Nama Siswa'] || row.NAMA || "",
+          jk: row.JK || row.jk || row['Jenis Kelamin'] || "-"
+        })).filter(r => r.kelas && r.nama);
+
+        document.getElementById('jumlahBarisExcel').innerText = parsedExcelData.length;
+        document.getElementById('tbodyPreviewExcel').innerHTML = parsedExcelData.map(r => `
+          <tr><td>${r.kelas}</td><td>${r.nis}</td><td>${r.nama}</td><td>${r.jk}</td></tr>
+        `).join('');
+        document.getElementById('previewExcelArea').classList.remove('d-none');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function uploadExcelToServer() {
+      if (parsedExcelData.length === 0) return alert("Data kosong!");
+      const btn = document.getElementById('btnUploadExcel');
+      btn.disabled = true;
+      btn.innerText = "Mengunggah & Mengarsipkan...";
+
+      google.script.run.withSuccessHandler(res => {
+        archiveRawFileToDrive(activeExcelFile, "Berkas_Import_Siswa", () => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-cloud-upload me-1"></i> Simpan & Arsipkan Data Siswa';
+          alert(`Berhasil mengimpor ${res.count} data siswa & mengarsipkan berkas ke Drive!`);
+          document.getElementById('excelFile').value = "";
+          document.getElementById('previewExcelArea').classList.add('d-none');
+          activeExcelFile = null;
+          loadInitialData();
+        });
+      }).importDataSiswa(parsedExcelData);
+    }
+
+    // --- 8. HAPUS KELAS ATAU SISWA ---
+    function handleHapusKelas() {
+      const kelas = document.getElementById('hapusKelasSelect').value;
+      const hapusRiwayat = document.getElementById('hapusRiwayatKelasCheck').checked;
+      if (!kelas) return alert("Pilih kelas yang akan dihapus terlebih dahulu!");
+
+      const pesanKonfirmasi = hapusRiwayat
+        ? `Yakin ingin menghapus kelas "${kelas}" beserta seluruh riwayat presensi dan nilainya?`
+        : `Yakin ingin menghapus seluruh data siswa pada kelas "${kelas}"?`;
+
+      if (!confirm(pesanKonfirmasi)) return;
+
+      const btn = document.getElementById('btnHapusKelas');
+      btn.disabled = true;
+      btn.innerText = "Menghapus...";
+
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-trash3 me-1"></i> Hapus Kelas';
+        alert(`Kelas "${kelas}" (${res.count} siswa) berhasil dihapus.`);
+        document.getElementById('hapusRiwayatKelasCheck').checked = false;
+        loadInitialData();
+      }).hapusKelas(kelas, hapusRiwayat);
+    }
+
+    function renderTabelHapusSiswa() {
+      const kelas = document.getElementById('kelolaSiswaKelas').value;
+      const tbody = document.getElementById('tbodyHapusSiswa');
+      if (!kelas) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Pilih kelas untuk menampilkan daftar siswa.</td></tr>';
+        return;
+      }
+
+      const siswaKelas = allSiswa.filter(s => s.kelas === kelas);
+      if (siswaKelas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada siswa di kelas ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = siswaKelas.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${s.nis}</td>
+          <td class="fw-semibold">${s.nama}</td>
+          <td class="text-center">
+            <button class="btn btn-sm btn-outline-danger" onclick="handleHapusSiswa('${escapeJs(s.kelas)}', '${escapeJs(s.nis)}', '${escapeJs(s.nama)}')">
+              <i class="bi bi-trash"></i> Hapus
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleHapusSiswa(kelas, nis, nama) {
+      if (!confirm(`Yakin ingin menghapus siswa "${nama}" (${kelas})?`)) return;
+
+      google.script.run.withSuccessHandler(() => {
+        alert(`Siswa "${nama}" berhasil dihapus.`);
+        loadInitialData();
+      }).hapusSiswa(kelas, nis, nama);
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+  </script>
+</body>
+</html>
